@@ -1,5 +1,12 @@
 use serde::{Deserialize, Serialize};
 
+pub mod customer_transform;
+pub use customer_transform::{
+    export_warehouse_record, route_engagement_event, transform_customer_event, ConsentStatus,
+    EventRoutingPayload, RawCustomerEvent, TransformError, TransformedCustomerRecord,
+    WarehouseRecord,
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum TargetSource {
     Url(String),
