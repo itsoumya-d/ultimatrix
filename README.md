@@ -34,3 +34,36 @@ cargo run -p ultimatrix-cli-mcp -- run https://example.com         # Mode A sing
 - MiroFish (AGPL-3.0) over HTTP/gRPC, never compiled in.
 - Production adapters (scrapers, live HTTP, GPT synthesis) are stubbed with
   deterministic, tested seams — wire real endpoints via config.
+
+## Customer Data Transformation & Identity Pipeline
+`craft-core::customer_transform` provides deterministic customer event normalization, consent validation, and schema transformation:
+- Validates member identifiers and normalizes emails (case-folding, structure validation).
+- Enforces user consent policies: blocks downstream marketing routing when consent is revoked or pending.
+- Prepares columnar-ready JSON records for analytical warehouse ingestion.
+- Produces deterministic FNV-1a lineage hashes for immutable audit tracing.
+
+### Example
+```rust
+use craft_core::{transform_customer_event, ConsentStatus, RawCustomerEvent};
+use std::collections::BTreeMap;
+
+let mut attrs = BTreeMap::new();
+attrs.insert("tier".into(), "plus".into());
+
+let event = RawCustomerEvent {
+    member_id: "MBR-1002".into(),
+    email: "Customer@Domain.nz".into(),
+    event_name: "plan_view".into(),
+    timestamp_epoch_ms: 1732789200000,
+    consent_status: ConsentStatus::Granted,
+    attributes: attrs,
+};
+
+let record = transform_customer_event(event).expect("valid event");
+println!("Canonical ID: {}", record.canonical_id);
+```
+
+### Limits
+- Attribute keys capped at 64 characters; values capped at 256 characters.
+- In-memory synchronous transformation; distributed streaming workers connect via upstream event queues.
+
