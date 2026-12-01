@@ -67,3 +67,37 @@ println!("Canonical ID: {}", record.canonical_id);
 - Attribute keys capped at 64 characters; values capped at 256 characters.
 - In-memory synchronous transformation; distributed streaming workers connect via upstream event queues.
 
+## Service & Catalog Provisioning Validator
+`craft-core::service_catalog` validates multi-region service and commerce catalog provisioning requests before orchestration:
+- Normalizes tenant identifiers, regional targets, SKU slugs, and idempotency keys.
+- Computes overflow-safe integer pricing (`u64` cents) and canonicalizes line items for deterministic plan digests.
+- Enforces pluggable `QuotaBackend` checks with explicit timeout and capacity error reporting.
+
+### Example
+```rust
+use craft_core::{
+    validate_provisioning_request, CatalogItemSpec, ProvisioningRequest, StaticQuotaBackend,
+};
+
+let backend = StaticQuotaBackend { max_vcpu: 32 };
+let req = ProvisioningRequest {
+    tenant_id: "tenant-01".into(),
+    region: "eu-central-1".into(),
+    idempotency_key: "req-001".into(),
+    timeout_ms: 5_000,
+    items: vec![CatalogItemSpec {
+        sku: "pg-cluster-md".into(),
+        quantity: 2,
+        unit_price_cents: 12_500,
+        vcpu_units: 4,
+    }],
+};
+
+let plan = validate_provisioning_request(req, &backend).expect("valid plan");
+println!("Plan {} total: {} cents", plan.plan_digest, plan.total_cost_cents);
+```
+
+### Limits
+- Synchronous validator capping requests at 50 line items and quantities at 10,000 units per SKU.
+- Allowed regions are statically configured (`eu-central-1`, `eu-west-1`, `us-east-1`, `ap-southeast-1`).
+

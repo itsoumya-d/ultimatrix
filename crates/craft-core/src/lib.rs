@@ -7,6 +7,12 @@ pub use customer_transform::{
     WarehouseRecord,
 };
 
+pub mod service_catalog;
+pub use service_catalog::{
+    validate_provisioning_request, CatalogError, CatalogItemSpec, NormalizedLineItem,
+    ProvisioningRequest, QuotaBackend, StaticQuotaBackend, ValidatedDeploymentPlan,
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum TargetSource {
     Url(String),
