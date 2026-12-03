@@ -1,0 +1,48 @@
+{
+  "pass_threshold": 80,
+  "max_rounds": 3,
+  "checks": [
+    {
+      "id": "targets_non_empty",
+      "weight": 15,
+      "mechanical": false,
+      "threshold": 1,
+      "description": "At least one non-empty target name exists in targets"
+    },
+    {
+      "id": "targets_trimmed",
+      "weight": 15,
+      "mechanical": true,
+      "threshold": 1,
+      "description": "All target strings are trimmed with no leading or trailing whitespace"
+    },
+    {
+      "id": "metrics_unit_bounds",
+      "weight": 20,
+      "mechanical": true,
+      "threshold": 1.0,
+      "description": "task_velocity >= 0 and churn_rate, cognitive_friction, viral_retention, edge_case_survival lie in [0.0, 1.0]"
+    },
+    {
+      "id": "schema_arrays_present",
+      "weight": 15,
+      "mechanical": true,
+      "threshold": 1,
+      "description": "blueprint.resolved_bugs, blueprint.fused_mechanics, and ledger.top_bugs are JSON arrays"
+    },
+    {
+      "id": "blueprint_notes_normalized",
+      "weight": 15,
+      "mechanical": true,
+      "threshold": 1,
+      "description": "blueprint.interaction_paradigm and blueprint.architecture_notes are trimmed strings"
+    },
+    {
+      "id": "blueprint_defects_zero",
+      "weight": 20,
+      "mechanical": false,
+      "threshold": 0,
+      "description": "blueprint.critical_defects_remaining equals 0 and interaction_paradigm is non-empty"
+    }
+  ]
+}

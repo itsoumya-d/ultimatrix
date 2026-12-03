@@ -101,3 +101,25 @@ println!("Plan {} total: {} cents", plan.plan_digest, plan.total_cost_cents);
 - Synchronous validator capping requests at 50 line items and quantities at 10,000 units per SKU.
 - Allowed regions are statically configured (`eu-central-1`, `eu-west-1`, `us-east-1`, `ap-southeast-1`).
 
+## Verify & Repair Loop
+
+`craft_core::verify_repair` (`verify` / `repair` CLI subcommands) scores `outputs/run.json` payloads (`0–100`) using `rubric.json` (pass threshold: `80`, max rounds: `3`), deterministically fixes mechanical formatting/array/range defects, logs one JSONL entry per round, and leaves non-mechanical faults untouched in `reported_issues`.
+
+| Check ID | Weight | Mechanical | Scope |
+|:---|:---:|:---:|:---|
+| `targets_non_empty` | 15 | No (human) | Requires at least one non-empty target |
+| `targets_trimmed` | 15 | Yes | Trims whitespace on target names |
+| `metrics_unit_bounds` | 20 | Yes | Clamps `task_velocity >= 0` and `[0.0, 1.0]` rates |
+| `schema_arrays_present` | 15 | Yes | Initializes missing `blueprint`/`ledger` arrays |
+| `blueprint_notes_normalized` | 15 | Yes | Trims whitespace on blueprint strings |
+| `blueprint_defects_zero` | 20 | No (human) | Requires `critical_defects_remaining == 0` |
+
+### Before / After Example
+
+Measured with `cargo test -p craft-core --test verify_repair_tests`:
+- Broken fixture (`churn_rate=1.4`, `task_velocity=-2.0`, untrimmed targets/notes, missing `ledger.top_bugs`): **`score_before = 35` -> `score_after = 100`** (`passed = true`, `1` round, `1` JSONL ledger line).
+- CLI usage: `cargo run -p ultimatrix-cli-mcp -- repair outputs/run.json --ledger outputs/repair-ledger.jsonl`
+
+### Limits
+- Non-mechanical defects (`targets_non_empty`, `blueprint_defects_zero`) are surfaced in `reported_issues` and never auto-filled.
+
