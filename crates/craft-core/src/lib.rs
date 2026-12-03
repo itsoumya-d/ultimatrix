@@ -13,6 +13,12 @@ pub use service_catalog::{
     ProvisioningRequest, QuotaBackend, StaticQuotaBackend, ValidatedDeploymentPlan,
 };
 
+pub mod verify_repair;
+pub use verify_repair::{
+    load_rubric, repair_output, repair_output_to_ledger, verify_output, CheckResult, LedgerEntry,
+    RepairResult, Rubric, RubricCheck, VerificationResult, VerifyRepairError,
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum TargetSource {
     Url(String),

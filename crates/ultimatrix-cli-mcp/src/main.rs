@@ -2,7 +2,10 @@ use clap::{Parser, Subcommand};
 use compatibility_gate::{
     cluster_verdict, diagnostic_report, mcp_tools_list, score_cluster, score_pair,
 };
-use craft_core::{RunConfig, RunMode, StudyMode, TargetSource};
+use craft_core::{
+    load_rubric, repair_output_to_ledger, verify_output, RunConfig, RunMode, StudyMode,
+    TargetSource,
+};
 use egm_architect::{egm_loop, StubElephant, StubGoldfish};
 use entrepreneur_rea::{PainMiner, ReaAdapter};
 use mirofish_crucible::{EvolutionConfig, MiroFishClient};
@@ -33,6 +36,20 @@ enum Commands {
     McpTools,
     /// Stage 7 approval card PNG/JSON equivalent (writes outputs/approval-card.json)
     Approve { targets: Vec<String> },
+    /// Score a pipeline run JSON file (0-100) against rubric.json
+    Verify {
+        input: String,
+        #[arg(long)]
+        rubric: Option<String>,
+    },
+    /// Mechanically repair a pipeline run JSON file (<= 3 rounds) and append JSONL ledger
+    Repair {
+        input: String,
+        #[arg(long)]
+        rubric: Option<String>,
+        #[arg(long)]
+        ledger: Option<String>,
+    },
 }
 
 fn sources(targets: &[String]) -> Vec<TargetSource> {
@@ -271,6 +288,27 @@ async fn main() -> anyhow::Result<()> {
                 "approval card written: outputs/approval-card.json verdict={:?}",
                 verdict
             );
+        }
+        Commands::Verify { input, rubric } => {
+            let payload: serde_json::Value = serde_json::from_str(&fs::read_to_string(&input)?)?;
+            let r = load_rubric(rubric.as_deref().map(std::path::Path::new))?;
+            let res = verify_output(&payload, &r)?;
+            println!("{}", serde_json::to_string_pretty(&res)?);
+        }
+        Commands::Repair {
+            input,
+            rubric,
+            ledger,
+        } => {
+            let payload: serde_json::Value = serde_json::from_str(&fs::read_to_string(&input)?)?;
+            let r = load_rubric(rubric.as_deref().map(std::path::Path::new))?;
+            let res = repair_output_to_ledger(
+                &payload,
+                &r,
+                r.max_rounds,
+                ledger.as_deref().map(std::path::Path::new),
+            )?;
+            println!("{}", serde_json::to_string_pretty(&res)?);
         }
     }
     Ok(())
