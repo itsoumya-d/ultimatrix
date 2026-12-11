@@ -19,6 +19,13 @@ pub use verify_repair::{
     RepairResult, Rubric, RubricCheck, VerificationResult, VerifyRepairError,
 };
 
+pub mod ui_contract_audit;
+pub use ui_contract_audit::{
+    audit_from_source, audit_screen_contract, contrast_ratio, parse_hex_rgb, relative_luminance,
+    ContractSource, FileContractSource, UiAuditDefect, UiAuditError, UiAuditReport, UiNodeContract,
+    UiScreenContract, DEFAULT_FRAME_BUDGET_MS, DEFAULT_MIN_TOUCH_DP, WCAG_AA_TEXT_CONTRAST,
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum TargetSource {
     Url(String),

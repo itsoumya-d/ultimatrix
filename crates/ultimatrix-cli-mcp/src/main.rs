@@ -3,8 +3,8 @@ use compatibility_gate::{
     cluster_verdict, diagnostic_report, mcp_tools_list, score_cluster, score_pair,
 };
 use craft_core::{
-    load_rubric, repair_output_to_ledger, verify_output, RunConfig, RunMode, StudyMode,
-    TargetSource,
+    audit_from_source, load_rubric, repair_output_to_ledger, verify_output, FileContractSource,
+    RunConfig, RunMode, StudyMode, TargetSource,
 };
 use egm_architect::{egm_loop, StubElephant, StubGoldfish};
 use entrepreneur_rea::{PainMiner, ReaAdapter};
@@ -49,6 +49,12 @@ enum Commands {
         rubric: Option<String>,
         #[arg(long)]
         ledger: Option<String>,
+    },
+    /// Audit a BFF UI screen contract JSON file for contrast, touch targets, labels, and >16ms frame budget
+    AuditUi {
+        input: String,
+        #[arg(long, default_value_t = 1000)]
+        timeout_ms: u64,
     },
 }
 
@@ -309,6 +315,16 @@ async fn main() -> anyhow::Result<()> {
                 ledger.as_deref().map(std::path::Path::new),
             )?;
             println!("{}", serde_json::to_string_pretty(&res)?);
+        }
+        Commands::AuditUi { input, timeout_ms } => {
+            let src = FileContractSource {
+                path: std::path::PathBuf::from(&input),
+            };
+            let report = audit_from_source(&src, "cli-screen", timeout_ms)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            if !report.passed {
+                std::process::exit(2);
+            }
         }
     }
     Ok(())

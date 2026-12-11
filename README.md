@@ -123,3 +123,19 @@ Measured with `cargo test -p craft-core --test verify_repair_tests`:
 ### Limits
 - Non-mechanical defects (`targets_non_empty`, `blueprint_defects_zero`) are surfaced in `reported_issues` and never auto-filled.
 
+## UI Contract & Accessibility Audit
+
+`craft_core::ui_contract_audit` (`audit-ui` CLI subcommand) validates screen contracts and visual tokens against WCAG 2.1 contrast (`>= 4.5:1`), interactive touch-target size (`>= 44.0dp`), non-empty accessible labels, dynamic text scaling, and per-node frame render budgets (`<= 16.0ms`), returning typed errors (`UiAuditError`) when sources time out or inputs are malformed.
+
+### Runnable Example & Measured Result
+
+```bash
+cargo test -p craft-core --test ui_contract_audit_test
+cargo run -p ultimatrix-cli-mcp -- audit-ui examples/ui_contract.json
+```
+
+Measured with `cargo test -p craft-core --test ui_contract_audit_test` on the `portfolio_overview_v2` fixture: **`over_budget_frames (>16ms): 3 -> 0`** (`defects: 7 -> 0`, `passed: false -> true`).
+
+### Limits
+- Evaluates static BFF screen contracts and declared token/render metrics in memory or JSON fixtures; live device GPU frame profiling is outside this gate.
+
